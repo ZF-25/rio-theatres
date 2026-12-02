@@ -20,5 +20,24 @@ async function listMyBookings(req, res) {
   noStore(res);
   sendList(res, items, meta);
 }
+async function listOwnerBookings(req, res) {
+  const { items, ...meta } = await bookingService.listOwnerBookings(req.query);
+  noStore(res);
+  sendList(res, items, meta);
+}
 
-module.exports = { createBooking, getBooking, listMyBookings };
+async function getOwnerBooking(req, res) {
+  const booking = await bookingService.getOwnerBooking(
+    req.params.reference
+  );
+
+  noStore(res);
+  sendData(res, booking);
+}
+module.exports = {
+  createBooking,
+  getBooking,
+  listMyBookings,
+  listOwnerBookings,
+  getOwnerBooking,
+};
