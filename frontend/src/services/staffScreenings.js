@@ -16,8 +16,7 @@
  * Pagination and picker filters are applied locally.
  *
  * API MODE: OWNER
- * Uses existing public catalogue reads.
- * No separate owner screening endpoint is assumed.
+ * Uses public catalogue reads for screenings and the protected owner seat map.
  *
  * FIELD MAPPING
  * Backend theaterId -> frontend cinemaId.
@@ -614,11 +613,12 @@ async function listScreenings(
 async function getScreening(
   screeningId,
   { signal } = {},
+  knownRole,
 ) {
   checkReadAccess(signal);
 
   if (staffMode === "api") {
-    const role = await apiRole(signal);
+    const role = knownRole ?? await apiRole(signal);
 
     if (role === "cashier") {
       const theaters = await permittedTheaters(
@@ -717,7 +717,7 @@ export const staffScreenings = {
   },
 
   /*
-   * Read the public seat map after checking screening access.
+   * Read the seat map after checking screening access.
    *
    * Preserve its response rather than inventing seat statuses
    * or server timestamps. The existing hook validates its fields.
@@ -726,15 +726,16 @@ export const staffScreenings = {
     screeningId,
     { signal } = {},
   ) {
-    const screening = await getScreening(
-      screeningId,
-      { signal },
-    );
+    checkReadAccess(signal);
+
+    const role = staffMode === "api" ? await apiRole(signal) : null;
+    const screening = await getScreening(screeningId, { signal }, role);
+    const prefix = role === "owner" ? "/owner/screenings" : "/screenings";
 
     const response =
       staffMode === "api"
         ? await apiClient.request(
-            `/screenings/${encodeURIComponent(screeningId)}/seats`,
+            `${prefix}/${encodeURIComponent(screeningId)}/seats`,
             { signal },
           )
         : await demoBookingReader.getSeatMap(
