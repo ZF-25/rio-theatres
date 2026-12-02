@@ -175,26 +175,31 @@ function validateList(response) {
  * Screening cancellation is separate from the purchase/payment
  * record. Do not erase that distinction.
  */
+const bookingStatusLabels = new Map([
+  ["confirmed", "Confirmed"],
+  ["pending", "Pending"],
+  ["expired", "Expired"],
+  ["cancelled", "Booking cancelled"],
+]);
+
+const paymentStatusLabels = new Map([
+  ["paid", "Paid"],
+  ["pending", "Payment pending"],
+  ["failed", "Payment failed"],
+  ["refunded", "Payment refunded"],
+  ["simulated", "Payment simulated"],
+]);
+
 function bookingStatus(receipt) {
-  if (
-    receipt.screening.status === "cancelled"
-  ) {
+  if (receipt.screening.status === "cancelled") {
     return "Screening cancelled";
   }
 
-  if (
-    receipt.bookingStatus === "cancelled"
-  ) {
-    return "Booking cancelled";
-  }
-
-  return "Confirmed";
+  return bookingStatusLabels.get(receipt.bookingStatus) ?? "Booking status unavailable";
 }
 
 function paymentStatus(receipt) {
-  return receipt.paymentStatus === "simulated"
-    ? "Payment simulated"
-    : "Payment status unavailable";
+  return paymentStatusLabels.get(receipt.paymentStatus) ?? "Payment status unavailable";
 }
 
 
