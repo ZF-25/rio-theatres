@@ -853,11 +853,17 @@ function CheckoutContent({
               account details. No confirmation email is sent by this project.
             </p>
 
-            <div className="checkout-payment-notice">
+                        <div className="checkout-payment-notice">
               {bookingMode === "demo"
                 ? "Simulated payment only. No money will be charged."
-                : "Continue to Stripe test checkout. Your booking is confirmed only after the backend verifies payment."}
+                : "Your booking is confirmed after payment is verified."}
             </div>
+
+            {bookingMode !== "demo" && (
+              <p className="checkout-contact-note">
+                Confirmed tickets are non-refundable if you choose not to attend.
+              </p>
+            )}
 
             {error && (
               <p className="admin-edit-error" role="alert">
@@ -874,7 +880,7 @@ function CheckoutContent({
                 ? "Checking purchase…"
                 : recoveringPurchase
                   ? "Retry purchase result"
-                  : `${bookingMode === "demo" ? "Simulate payment" : "Continue to Stripe"} · ${formatMoney(
+                  : `${bookingMode === "demo" ? "Simulate payment" : "Continue to payment"} · ${formatMoney(
                       quote.totalCents,
                       quote.currency,
                     )}`}
