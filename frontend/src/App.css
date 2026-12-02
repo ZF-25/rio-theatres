@@ -3463,19 +3463,23 @@
 }
 
 .admin-bookings-table th:nth-child(1) {
-  width: 25%;
+  width: 18%;
 }
 
 .admin-bookings-table th:nth-child(2) {
-  width: 28%;
+  width: 34%;
 }
 
 .admin-bookings-table th:nth-child(3) {
-  width: 15%;
+  width: 14%;
 }
 
 .admin-bookings-table th:nth-child(4) {
-  width: 32%;
+  width: 12%;
+}
+
+.admin-bookings-table th:nth-child(5) {
+  width: 22%;
 }
 
 .admin-booking-reference-cell {
@@ -3495,6 +3499,11 @@
   display: block;
   color: var(--color-muted);
   font-size: 12px;
+}
+
+.admin-booking-screening > strong,
+.admin-booking-screening > span {
+  display: block;
 }
 
 .admin-booking-seats-cell {
