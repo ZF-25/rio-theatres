@@ -4,6 +4,7 @@ const router = express.Router();
 
 const {
   listOwnerScreenings,
+  getSeatMap,
   createScreening,
   updateScreening,
   cancelScreening,
@@ -18,6 +19,7 @@ const { verifyCsrfToken } = require('../middleware/csrfMiddleware');
 router.use(authenticateUser, requireRole('owner'));
 
 router.get('/', listOwnerScreenings);
+router.get('/:screeningId/seats', getSeatMap);
 router.post('/', verifyCsrfToken, createScreening);
 router.patch('/:id', verifyCsrfToken, updateScreening);
 router.post('/:id/cancel', verifyCsrfToken, cancelScreening);

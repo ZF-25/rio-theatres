@@ -625,4 +625,160 @@ async function listMyBookings(owner, query) {
   return { items, page, pageSize, totalItems: total.rows[0].n };
 }
 
-module.exports = { createBooking, getBooking, listMyBookings, handleStripeEvent, validateCreateInput };
+// ---------- OWNER: customer booking management ----------
+
+// GET /owner/bookings
+// Returns all customer bookings, including guest bookings and all statuses.
+async function listOwnerBookings(query) {
+  const allowedFilters = [
+    'reference',
+    'cinemaId',
+    'screeningId',
+    'date',
+    'page',
+    'pageSize',
+  ];
+
+  const unknown = Object.keys(query).filter(
+    (key) => !allowedFilters.includes(key)
+  );
+
+  if (unknown.length) {
+    throw validationError(unknown[0], 'Unknown filter.');
+  }
+
+  let reference;
+
+  if (query.reference !== undefined) {
+    if (
+      typeof query.reference !== 'string' ||
+      query.reference.trim().length === 0
+    ) {
+      throw validationError('reference', 'Enter a valid reference.');
+    }
+
+    reference = query.reference.trim();
+  }
+
+  const cinemaId = filterId(query.cinemaId, 'cinemaId');
+  const screeningId = filterId(query.screeningId, 'screeningId');
+  const date = calendarDate(query.date);
+
+  const { page, pageSize, offset } = pagination(query);
+
+  if (cinemaId !== undefined) {
+    const cinema = await pool.query(
+      'SELECT 1 FROM theaters WHERE theater_id = $1',
+      [cinemaId]
+    );
+
+    if (cinema.rows.length === 0) {
+      throw validationError('cinemaId', 'Unknown cinema.');
+    }
+  }
+
+  if (screeningId !== undefined) {
+    const screening = await pool.query(
+      'SELECT 1 FROM screenings WHERE screening_id = $1',
+      [screeningId]
+    );
+
+    if (screening.rows.length === 0) {
+      throw validationError('screeningId', 'Unknown screening.');
+    }
+  }
+
+  const where = ['b.reference IS NOT NULL'];
+  const params = [];
+
+  if (reference !== undefined) {
+    params.push(`%${reference}%`);
+    where.push(`b.reference ILIKE $${params.length}`);
+  }
+
+  if (cinemaId !== undefined) {
+    params.push(cinemaId);
+    where.push(`b.theater_id = $${params.length}`);
+  }
+
+  if (screeningId !== undefined) {
+    params.push(screeningId);
+    where.push(`b.screening_id = $${params.length}`);
+  }
+
+  if (date !== undefined) {
+    params.push(date);
+    where.push(
+      `(b.starts_at AT TIME ZONE 'Europe/Helsinki')::date = $${params.length}::date`
+    );
+  }
+
+  const whereSql = where.join(' AND ');
+
+  const total = await pool.query(
+    `SELECT COUNT(*)::int AS n
+       FROM bookings b
+      WHERE ${whereSql}`,
+    params
+  );
+
+  const ids = await pool.query(
+    `SELECT b.booking_id
+       FROM bookings b
+      WHERE ${whereSql}
+      ORDER BY b.created_at DESC, b.booking_id DESC
+      LIMIT $${params.length + 1}
+      OFFSET $${params.length + 2}`,
+    [...params, pageSize, offset]
+  );
+
+  const items = await loadBookingResources(
+    pool,
+    ids.rows.map((row) => row.booking_id)
+  );
+
+  return {
+    items,
+    page,
+    pageSize,
+    totalItems: total.rows[0].n,
+  };
+}
+
+// GET /owner/bookings/:reference
+// Returns a customer booking by its public booking reference.
+async function getOwnerBooking(reference) {
+  const bookingReference = String(reference || '').trim();
+
+  if (!bookingReference) {
+    throw notFound('Booking not found');
+  }
+
+  const result = await pool.query(
+    `SELECT booking_id
+       FROM bookings
+      WHERE reference = $1`,
+    [bookingReference]
+  );
+
+  if (result.rows.length === 0) {
+    throw notFound('Booking not found');
+  }
+
+  const [booking] = await loadBookingResources(
+    pool,
+    [result.rows[0].booking_id]
+  );
+
+  return booking;
+}
+
+module.exports = {
+  createBooking,
+  getBooking,
+  listMyBookings,
+  listOwnerBookings,
+  getOwnerBooking,
+  handleStripeEvent,
+  validateCreateInput,
+};

@@ -78,6 +78,11 @@ app.use(
   '/api/v1/owner/cashiers',
   require('./src/routes/ownerCashiers')
 );
+// Owner API: customer booking management.
+app.use(
+  '/api/v1/owner/bookings',
+  require('./src/routes/ownerBookings')
+);
 // Owner API: screening management.
 app.use(
   '/api/v1/owner/screenings',
