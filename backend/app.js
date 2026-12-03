@@ -88,6 +88,16 @@ app.use(
   '/api/v1/owner/screenings',
   require('./src/routes/ownerScreenings')
 );
+// Owner API: movie picker.
+app.use(
+  '/api/v1/owner/movies',
+  require('./src/routes/ownerMovies')
+);
+// Owner overview: daily screening, booking, and available seat statistics.
+app.use(
+  '/api/v1/owner/overview',
+  require('./src/routes/ownerOverview')
+);
 // Cashier API.
 app.use(
   '/api/v1/cashier',
