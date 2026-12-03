@@ -71,7 +71,7 @@ import {
 } from "../utils/cinemaTime.js";
 
 import RequestState from "../components/RequestState.jsx";
-import DemoTicketQR from "../components/DemoTicketQR.jsx";
+import TicketQR from "../components/DemoTicketQR.jsx";
 
 
 /*
@@ -577,11 +577,12 @@ function BookingConfirmation({
           </div>
         </dl>
 
-        {bookingMode === "demo" ? (
-          <DemoTicketQR reference={receipt.reference} disabled={cancelled} />
-        ) : (
-          <p>Keep your booking reference. Secure admission QR tickets are not connected yet.</p>
-        )}
+        <TicketQR
+          reference={receipt.reference}
+          code={receipt.ticket?.code}
+          demo={bookingMode === "demo"}
+          disabled={cancelled}
+        />
 
         {receipt.isGuest ? (
           <p className="confirmation-note">
@@ -606,9 +607,8 @@ function BookingConfirmation({
 
         <p className="confirmation-note">
           {bookingMode === "demo"
-            ? "This project uses simulated payments."
+            ? "This project uses simulated payments. The demo QR is not valid for cinema admission."
             : "Payment confirmation is provided by the backend."}
-          The demo QR is not validated for cinema admission.
         </p>
       </article>
 
