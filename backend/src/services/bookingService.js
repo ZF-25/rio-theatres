@@ -568,6 +568,41 @@ async function expireSession(client, session) {
   return 'expired';
 }
 
+// ---------- Reconcile a pending checkout with Stripe ----------
+// The webhook is the normal way a payment is confirmed. If it was missed
+// (listener not running, endpoint misconfigured, Stripe delay), reading a
+// still-pending Stripe booking asks Stripe directly and applies the same
+// rules as the webhook: paid -> confirmed (or refunded if its seats are
+// gone), expired -> seats released. A later webhook for the same session is
+// then simply "already handled".
+async function reconcileWithStripe(bookingId) {
+  const { rows } = await pool.query(
+    `SELECT stripe_session_id
+       FROM bookings
+      WHERE booking_id = $1 AND booking_status = 'pending'
+        AND payment_method = 'stripe' AND stripe_session_id IS NOT NULL`,
+    [bookingId]
+  );
+  if (rows.length === 0) return;
+
+  let session;
+  try {
+    session = await getStripe().checkout.sessions.retrieve(rows[0].stripe_session_id);
+  } catch (err) {
+    // Best effort: show the booking as it is; the webhook can still arrive.
+    console.error(`Could not check Stripe session ${rows[0].stripe_session_id}:`, err.message);
+    return;
+  }
+
+  if (session.payment_status === 'paid') {
+    const result = await inTransaction((client) => confirmPaidSession(client, session));
+    console.log(`Booking ${bookingId} reconciled with Stripe: ${result}.`);
+  } else if (session.status === 'expired') {
+    const result = await inTransaction((client) => expireSession(client, session));
+    console.log(`Booking ${bookingId} reconciled with Stripe: ${result}.`);
+  }
+}
+
 // ---------- GET /bookings/:reference ----------
 // Only the account that bought it can read it. A reference alone grants no
 // access: unknown and foreign references are both 404.
@@ -592,6 +627,7 @@ async function getBooking(owner, reference) {
     throw notFound('Booking not found');
   }
 
+  await reconcileWithStripe(rows[0].booking_id);
   const [resource] = await loadBookingResources(pool, [rows[0].booking_id]);
   return resource;
 }
@@ -775,6 +811,7 @@ async function getOwnerBooking(reference) {
     throw notFound('Booking not found');
   }
 
+  await reconcileWithStripe(result.rows[0].booking_id);
   const [booking] = await loadBookingResources(
     pool,
     [result.rows[0].booking_id]
