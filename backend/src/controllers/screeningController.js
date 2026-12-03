@@ -4,7 +4,13 @@ const seatService = require('../services/seatService');
 const movieService = require('../services/movieService');
 const cinemaService = require('../services/cinemaService');
 const { notFound, validationError } = require('../utils/httpError');
-const { pathId, filterId, calendarDate, pagination } = require('../utils/validate');
+const {
+  pathId,
+  filterId,
+  calendarDate,
+  pagination,
+  searchText,
+} = require('../utils/validate');
 const { sendData, sendList, noStore } = require('../utils/respond');
 
 
@@ -40,7 +46,20 @@ async function listOwnerScreenings(req, res) {
   const cinemaId = filterId(req.query.cinemaId, 'cinemaId');
   const roomId = filterId(req.query.roomId, 'roomId');
   const date = calendarDate(req.query.date);
+  const search = searchText(req.query.search);
   const page = pagination(req.query);
+
+  const status = req.query.status;
+
+  if (
+    status !== undefined &&
+    !['scheduled', 'cancelled'].includes(status)
+  ) {
+    throw validationError(
+      'status',
+      'Status must be scheduled or cancelled.'
+    );
+  }
 
   if (movieId && !(await movieService.movieExists(movieId))) {
     throw validationError('movieId', 'Unknown movie.');
@@ -52,9 +71,16 @@ async function listOwnerScreenings(req, res) {
     throw validationError('roomId', 'Unknown room.');
   }
 
-  const { items, totalItems } = await screeningService.listOwnerScreenings({
-    movieId, cinemaId, roomId, date, ...page,
-  });
+  const { items, totalItems } =
+    await screeningService.listOwnerScreenings({
+      movieId,
+      cinemaId,
+      roomId,
+      date,
+      search,
+      status,
+      ...page,
+    });
 
   noStore(res);
   sendList(res, items, { ...page, totalItems });
