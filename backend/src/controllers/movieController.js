@@ -29,10 +29,23 @@ async function listMovies(req, res) {
   sendList(res, items, { ...page, totalItems });
 }
 
+ // GET /owner/movies?search=&page=&pageSize=
+async function listOwnerMovies(req, res) {
+  const search = searchText(req.query.search);
+  const page = pagination(req.query);
+
+  const { items, totalItems } = await movieService.listOwnerMovies({
+    search,
+    ...page,
+  });
+
+  sendList(res, items, { ...page, totalItems });
+}
+
 async function getMovie(req, res) {
   const movie = await movieService.getMovie(pathId(req.params.movieId, 'Movie not found'));
   if (!movie) throw notFound('Movie not found');
   sendData(res, movie);
 }
 
-module.exports = { listMovies, getMovie };
+module.exports = { listMovies, listOwnerMovies, getMovie };
