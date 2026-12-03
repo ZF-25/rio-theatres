@@ -5,6 +5,7 @@ const { toApiId, filterId, calendarDate, pagination } = require('../utils/valida
 const { runOnce } = require('../utils/idempotency');
 const { seatLabelsForRoom } = require('./seatService');
 const { getStripe } = require('./stripeClient');
+const { ticketCodeFor } = require('../utils/ticketCode');
 
 const isDbId = (v) => typeof v === 'string' && /^[1-9]\d{0,9}$/.test(v) && Number(v) <= 2147483647;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -104,6 +105,14 @@ async function expireStalePendingBookings(client, screeningId) {
 
 const PAYMENT_STATUS = { successful: 'paid', pending: 'pending', failed: 'failed', refunded: 'refunded' };
 
+// Admission ticket for the QR code: only for a confirmed booking whose
+// screening is still on. Pending, expired, refunded or cancelled -> null.
+function admissionTicket(b) {
+  if (b.booking_status !== 'confirmed' || b.screening_status === 'cancelled') return null;
+  const code = ticketCodeFor(b.reference);
+  return code ? { code } : null;
+}
+
 // Booking resource (contract section 6, plus Stripe fields). Everything
 // comes from the purchase-time snapshot, except screening.status, which
 // shows the screening's current state.
@@ -176,6 +185,7 @@ screening: {
       // Stripe-hosted payment page, only while the checkout is still open.
       checkoutUrl: b.checkout_open ? b.stripe_checkout_url : null,
       paymentExpiresAt: b.booking_status === 'pending' && b.expires_at ? b.expires_at.toISOString() : null,
+      ticket: admissionTicket(b),
     };
   });
 }
