@@ -72,7 +72,7 @@ import {
 } from "../utils/cinemaTime.js";
 
 import RequestState from "../components/RequestState.jsx";
-import DemoTicketQR from "../components/DemoTicketQR.jsx";
+import TicketQR from "../components/DemoTicketQR.jsx";
 
 
 const PAGE_SIZE = 10;
@@ -282,9 +282,11 @@ function BookingCard({ receipt }) {
             </div>
           </dl>
 
-          {detailsOpen && bookingMode === "demo" && (
-            <DemoTicketQR
+          {detailsOpen && (
+            <TicketQR
               reference={receipt.reference}
+              demo={bookingMode === "demo"}
+              code={receipt.ticket?.code}
               disabled={cancelled}
             />
           )}
@@ -293,7 +295,7 @@ function BookingCard({ receipt }) {
             {paymentLabel}.
             {" "}{bookingMode === "demo"
               ? "This is a demonstration ticket with simulated payment."
-              : "Payment status is supplied by the backend. Demo QR codes are not admission tickets."}
+              : "Payment status is supplied by the backend."}
           </p>
         </div>
       </details>
