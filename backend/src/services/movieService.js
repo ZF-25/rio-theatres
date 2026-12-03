@@ -115,6 +115,44 @@ async function listMovies({ cinemaId, search, genreId, pageSize, offset }) {
   };
 }
 
+// Owner movie picker: include all movies, even without upcoming screenings.
+async function listOwnerMovies({ search, pageSize, offset }) {
+  const values = [];
+  const where = [
+    'm.duration_minutes IS NOT NULL',
+    'm.duration_minutes > 0',
+  ];
+
+  if (search) {
+    where.push(`m.title ILIKE $${values.push(likePattern(search))}`);
+  }
+
+  const whereSql = `WHERE ${where.join(' AND ')}`;
+
+  const [rows, count] = await Promise.all([
+    pool.query(
+      `SELECT m.*, ${movieGenresSql}
+         FROM movies m
+         ${whereSql}
+        ORDER BY m.title, m.movie_id
+        LIMIT $${values.length + 1}
+        OFFSET $${values.length + 2}`,
+      [...values, pageSize, offset]
+    ),
+    pool.query(
+      `SELECT COUNT(*)::int AS n
+         FROM movies m
+         ${whereSql}`,
+      values
+    ),
+  ]);
+
+  return {
+    items: rows.rows.map(toMovie),
+    totalItems: count.rows[0].n,
+  };
+}
+
 // Details stay readable after a movie's last screening.
 async function getMovie(movieId) {
   const { rows } = await pool.query(
@@ -136,4 +174,10 @@ async function movieExists(movieId) {
   return rows.length > 0;
 }
 
-module.exports = { listMovies, getMovie, movieExists, toTrailer };
+module.exports = {
+  listMovies,
+  listOwnerMovies,
+  getMovie,
+  movieExists,
+  toTrailer,
+};

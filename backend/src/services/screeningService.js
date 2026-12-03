@@ -81,22 +81,49 @@ async function getScreening(screeningId) {
   return rows.length ? toScreening(rows[0]) : null;
 }
 
-// Owner list includes past screenings as required by API Contract v1.0.
+
 async function listOwnerScreenings({
-  movieId, cinemaId, roomId, date, pageSize, offset,
+  movieId,
+  cinemaId,
+  roomId,
+  date,
+  search,
+  status,
+  pageSize,
+  offset,
 }) {
   const values = [];
   const where = [];
 
-  if (movieId) where.push(`s.movie_id = $${values.push(movieId)}`);
-  if (cinemaId) where.push(`r.theater_id = $${values.push(cinemaId)}`);
-  if (roomId) where.push(`s.room_id = $${values.push(roomId)}`);
-
-  if (date) {
-    where.push(`(s.start_time AT TIME ZONE '${TIME_ZONE}')::date = $${values.push(date)}::date`);
+  if (movieId) {
+    where.push(`s.movie_id = $${values.push(movieId)}`);
   }
 
-  const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+  if (cinemaId) {
+    where.push(`r.theater_id = $${values.push(cinemaId)}`);
+  }
+
+  if (roomId) {
+    where.push(`s.room_id = $${values.push(roomId)}`);
+  }
+
+  if (date) {
+    where.push(
+      `(s.start_time AT TIME ZONE '${TIME_ZONE}')::date = $${values.push(date)}::date`
+    );
+  }
+
+  if (search) {
+    where.push(`m.title ILIKE $${values.push(`%${search}%`)}`);
+  }
+
+  if (status) {
+    where.push(`s.status = $${values.push(status)}`);
+  }
+
+  const whereSql = where.length
+    ? `WHERE ${where.join(' AND ')}`
+    : '';
 
   const [rows, count] = await Promise.all([
     pool.query(
@@ -105,15 +132,23 @@ async function listOwnerScreenings({
        LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
       [...values, pageSize, offset]
     ),
+
     pool.query(
       `SELECT COUNT(*)::int AS n
-       FROM screenings s JOIN rooms r ON r.room_id = s.room_id ${whereSql}`,
+       FROM screenings s
+       JOIN rooms r ON r.room_id = s.room_id
+       JOIN movies m ON m.movie_id = s.movie_id
+       ${whereSql}`,
       values
     ),
   ]);
 
-  return { items: rows.rows.map(toScreening), totalItems: count.rows[0].n };
+  return {
+    items: rows.rows.map(toScreening),
+    totalItems: count.rows[0].n,
+  };
 }
+
 
 function parseScreeningInput(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
