@@ -15,6 +15,7 @@ export function ownerFeatureAvailable(tab, mode) {
   switch (tab) {
     case "overview": return apiFeatures.ownerOverview;
     case "screenings": return apiFeatures.ownerScreenings;
+    case "movies": return true;
     case "bookings": return apiFeatures.ownerBookings;
     case "seats": return apiFeatures.staffReservations;
     case "cashiers": return true;
