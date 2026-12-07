@@ -127,7 +127,13 @@ function clearCheckpoint(holdId) {
 /*
  * Reset local page state when the hold URL changes.
  */
-function Checkout({ contactDraft, onLogin, onBack, onBookingCreated, onNavigationLockChange }) {
+function Checkout({
+  contactDraft,
+  onLogin,
+  onBack,
+  onBookingCreated,
+  onNavigationLockChange,
+}) {
   const { holdId } = useParams();
 
   return (
@@ -197,7 +203,9 @@ function CheckoutContent({
       .join(" ");
 
     return {
-      name: source?.name?.trim() ? source.name : accountFullName || customer?.name || "",
+      name: source?.name?.trim()
+        ? source.name
+        : accountFullName || customer?.name || "",
 
       email: source?.email?.trim() ? source.email : customer?.email || "",
     };
@@ -551,13 +559,19 @@ function CheckoutContent({
         try {
           checkoutUrl = new URL(receipt.checkoutUrl);
         } catch {
-          throw new ApiError("The payment checkout URL is missing or invalid.", {
-            code: "INVALID_RESPONSE",
-          });
+          throw new ApiError(
+            "The payment checkout URL is missing or invalid.",
+            {
+              code: "INVALID_RESPONSE",
+            },
+          );
         }
-        if (checkoutUrl.protocol !== "https:" ||
-            checkoutUrl.hostname !== "checkout.stripe.com" ||
-            checkoutUrl.username || checkoutUrl.password) {
+        if (
+          checkoutUrl.protocol !== "https:" ||
+          checkoutUrl.hostname !== "checkout.stripe.com" ||
+          checkoutUrl.username ||
+          checkoutUrl.password
+        ) {
           throw new ApiError("The payment checkout URL is unsupported.", {
             code: "INVALID_RESPONSE",
           });
@@ -565,11 +579,17 @@ function CheckoutContent({
         window.location.assign(checkoutUrl.href);
         return;
       }
-      if (bookingMode === "api" &&
-          (receipt.bookingStatus !== "confirmed" || receipt.paymentStatus !== "paid")) {
-        throw new ApiError("Payment has not been confirmed. Check your booking status before trying again.", {
-          code: "INVALID_RESPONSE",
-        });
+      if (
+        bookingMode === "api" &&
+        (receipt.bookingStatus !== "confirmed" ||
+          receipt.paymentStatus !== "paid")
+      ) {
+        throw new ApiError(
+          "Payment has not been confirmed. Check your booking status before trying again.",
+          {
+            code: "INVALID_RESPONSE",
+          },
+        );
       }
       await onBookingCreated(receipt);
 
@@ -850,10 +870,10 @@ function CheckoutContent({
 
             <p className="checkout-contact-note">
               These details belong to this booking. They can differ from your
-              account details. No confirmation email is sent by this project.
+              account details.
             </p>
 
-                        <div className="checkout-payment-notice">
+            <div className="checkout-payment-notice">
               {bookingMode === "demo"
                 ? "Simulated payment only. No money will be charged."
                 : "Your booking is confirmed after payment is verified."}
@@ -861,7 +881,8 @@ function CheckoutContent({
 
             {bookingMode !== "demo" && (
               <p className="checkout-contact-note">
-                Confirmed tickets are non-refundable if you choose not to attend.
+                Confirmed tickets are non-refundable if you choose not to
+                attend.
               </p>
             )}
 
