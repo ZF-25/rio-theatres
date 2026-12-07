@@ -14,12 +14,23 @@ const { importMovie, refreshLinkedMovies } = require('../src/services/movieImpor
 async function main() {
   const [command, arg, flag, flagValue] = process.argv.slice(2);
 
-  if (command === 'search' && arg) {
-    const results = await tmdb.searchMovies(arg);
-    if (results.length === 0) console.log('No TMDB results.');
-    results.forEach((m) => console.log(`${String(m.tmdbId).padStart(8)}  ${m.title} (${m.releaseDate || 'no date'})`));
-    return;
+if (command === 'search' && arg) {
+  const results = await tmdb.searchMovies(arg);
+  const movies = results.items;
+
+  if (movies.length === 0) {
+    console.log('No TMDB results.');
   }
+
+  movies.forEach((movie) => {
+    console.log(
+      `${String(movie.tmdbId).padStart(8)}  ${movie.title} (${movie.releaseYear || 'no year'})`
+    );
+  });
+
+  console.log(`Page ${results.page} of ${results.totalPages} (${results.totalItems} results)`);
+  return;
+}
 
   if (command === 'import' && arg) {
     let localMovieId;

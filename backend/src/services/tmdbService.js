@@ -45,14 +45,29 @@ async function tmdbGet(path, params = {}) {
   return response.json();
 }
 
-// Lists TMDB candidates for a title, so a person can pick the right ID.
-async function searchMovies(title) {
-  const data = await tmdbGet('/search/movie', { query: title });
-  return (data.results || []).slice(0, 8).map((m) => ({
-    tmdbId: m.id,
-    title: m.title,
-    releaseDate: m.release_date || null,
-  }));
+// Search TMDB movies with pagination.
+// Returns the results and pagination metadata for the Owner UI.
+async function searchMovies(title, page = 1) {
+  const data = await tmdbGet('/search/movie', {
+    query: title,
+    page,
+  });
+
+  return {
+    items: (data.results || []).map((movie) => ({
+      tmdbId: movie.id,
+      title: movie.title,
+      releaseYear: movie.release_date
+        ? Number(movie.release_date.slice(0, 4)) || null
+        : null,
+      posterUrl: movie.poster_path
+        ? IMAGE_BASE_URL + movie.poster_path
+        : null,
+    })),
+    page: data.page || page,
+    totalItems: data.total_results || 0,
+    totalPages: data.total_pages || 0,
+  };
 }
 
 // Finnish age rating only (contract section 11): another country's

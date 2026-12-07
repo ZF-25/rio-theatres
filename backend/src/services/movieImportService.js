@@ -32,6 +32,11 @@ async function importMovie(tmdbIdInput, { localMovieId } = {}) {
   try {
     await client.query('BEGIN');
 
+    // Serialize imports of the same TMDB movie.
+await client.query(
+  'SELECT pg_advisory_xact_lock(7242026, $1)',
+  [tmdbId]
+);
     // Is this TMDB movie already in the catalogue?
     const existing = await client.query(
       'SELECT movie_id FROM movies WHERE tmdb_id = $1 FOR UPDATE',
@@ -123,9 +128,21 @@ async function importMovie(tmdbIdInput, { localMovieId } = {}) {
       );
     }
 
+  const savedMovie = await client.query(
+  `SELECT title, duration_minutes
+   FROM movies
+   WHERE movie_id = $1`,
+  [movieId]
+);
     await client.query('COMMIT');
-    return { action, movieId, tmdbId, title: details.title, durationMinutes: details.durationMinutes,
-      ageRating: details.ageRating };
+return {
+  action,
+  movieId,
+  tmdbId,
+  title: savedMovie.rows[0].title,
+  durationMinutes: savedMovie.rows[0].duration_minutes,
+  ageRating: details.ageRating,
+};
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
