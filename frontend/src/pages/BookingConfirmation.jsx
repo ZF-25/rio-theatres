@@ -588,7 +588,7 @@ function BookingConfirmation({
           <p className="confirmation-note">
             You booked as a guest. Keep your booking reference.
             Guest booking access requires this original
-            session; no confirmation email is sent.
+            session.
           </p>
         ) : (
           <p className="confirmation-note">
@@ -605,11 +605,11 @@ function BookingConfirmation({
           </p>
         )}
 
-        <p className="confirmation-note">
-          {bookingMode === "demo"
-            ? "This project uses simulated payments. The demo QR is not valid for cinema admission."
-            : "Payment confirmation is provided by the backend."}
-        </p>
+        {bookingMode === "demo" && (
+          <p className="confirmation-note">
+            This project uses simulated payments. The demo QR is not valid for cinema admission.
+          </p>
+        )}
       </article>
 
 
