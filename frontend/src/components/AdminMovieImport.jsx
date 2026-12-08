@@ -6,11 +6,12 @@ const sampleMovies = [
   { tmdbId: 767, title: "Harry Potter and the Half-Blood Prince", releaseYear: 2009 },
 ];
 
-async function previewSearch(query) {
+async function previewSearch({ query }) {
   const term = query.toLowerCase();
-  return sampleMovies.filter((movie) =>
+  const data = sampleMovies.filter((movie) =>
     movie.title.toLowerCase().includes(term),
   );
+  return { data, meta: { page: 1, totalPages: data.length ? 1 : 0 } };
 }
 
 export default function AdminMovieImport({
@@ -20,7 +21,7 @@ export default function AdminMovieImport({
   onClose,
 }) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState(null);
+  const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -28,15 +29,18 @@ export default function AdminMovieImport({
 
   async function handleSearch(event) {
     event.preventDefault();
-    const term = query.trim();
+    void loadPage(query.trim(), 1);
+  }
+
+  async function loadPage(term, page) {
     if (!term || busy) return;
 
     setBusy(true);
     setError("");
     setMessage("");
-    setResults(null);
     try {
-      setResults(await searchMovies(term));
+      const { data, meta } = await searchMovies({ query: term, page });
+      setResult({ movies: data, meta, term });
     } catch (requestError) {
       setError(requestError?.message || "Movie search failed. Please try again.");
     } finally {
@@ -67,8 +71,8 @@ export default function AdminMovieImport({
       const result = await importMovie(movie.tmdbId);
       setMessage(
         result.alreadyImported
-          ? `${movie.title} is already in the catalogue.`
-          : `${movie.title} was imported.`,
+          ? `${result.data.title} is already in the catalogue.`
+          : `${result.data.title} was imported.`,
       );
       onImported?.();
     } catch (requestError) {
@@ -77,6 +81,10 @@ export default function AdminMovieImport({
       setBusy(false);
     }
   }
+
+  const results = result?.movies;
+  const page = result?.meta.page ?? 1;
+  const totalPages = result?.meta.totalPages ?? 0;
 
   return (
     <section aria-labelledby="admin-movie-import-heading" aria-busy={busy}>
@@ -94,6 +102,7 @@ export default function AdminMovieImport({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             disabled={busy}
+            maxLength={100}
             required
           />
         </label>
@@ -108,6 +117,7 @@ export default function AdminMovieImport({
       {busy && <p role="status">Working…</p>}
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
+      {result && <p>Results for “{result.term}”</p>}
       {results?.length === 0 && <p>No movies match your search.</p>}
 
       {results?.length > 0 && (
@@ -146,6 +156,27 @@ export default function AdminMovieImport({
             </tbody>
           </table>
         </div>
+      )}
+      {(page > 1 || totalPages > 1) && (
+        <nav aria-label="TMDB search pages">
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={busy || page <= 1}
+            onClick={() => loadPage(result.term, page - 1)}
+          >
+            Previous
+          </button>
+          {" "}Page {page}{" "}
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={busy || page >= totalPages}
+            onClick={() => loadPage(result.term, page + 1)}
+          >
+            Next
+          </button>
+        </nav>
       )}
     </section>
   );

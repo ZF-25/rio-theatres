@@ -386,6 +386,18 @@ export function createApiOwner(client) {
       );
     },
 
+    searchTmdbMovies({ query, page = 1 }, options) {
+      return get("/owner/movies/tmdb/search", { query, page }, options);
+    },
+
+    importTmdbMovie(tmdbId, { signal } = {}) {
+      return mutate("/owner/movies/import", {
+        method: "POST",
+        body: { tmdbId },
+        signal,
+      });
+    },
+
     /*
      * LIST SCREENINGS
      *
