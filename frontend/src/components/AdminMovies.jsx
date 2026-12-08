@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useResource } from "../hooks/useResource.js";
-import { ownerService } from "../services/staff.js";
+import { ownerService, staffMode } from "../services/staff.js";
 import AdminMovieImport from "./AdminMovieImport.jsx";
 import RequestState from "./RequestState.jsx";
 
@@ -29,9 +29,14 @@ export default function AdminMovies() {
     <section aria-labelledby="admin-movies-heading">
       <h2 id="admin-movies-heading">Manage Movies</h2>
 
-      {import.meta.env.DEV && (
+      {(staffMode === "api" || import.meta.env.DEV) && (
         importOpen ? (
-          <AdminMovieImport onClose={() => setImportOpen(false)} />
+          <AdminMovieImport
+            searchMovies={ownerService.searchTmdbMovies}
+            importMovie={ownerService.importTmdbMovie}
+            onImported={retry}
+            onClose={() => setImportOpen(false)}
+          />
         ) : (
           <button
             type="button"
