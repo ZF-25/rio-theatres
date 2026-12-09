@@ -5,6 +5,7 @@ const { toApiId, filterId, calendarDate, pagination } = require('../utils/valida
 const { runOnce } = require('../utils/idempotency');
 const { seatLabelsForRoom } = require('./seatService');
 const { getStripe } = require('./stripeClient');
+const { ticketCodeFor } = require('../utils/ticketCode');
 
 const isDbId = (v) => typeof v === 'string' && /^[1-9]\d{0,9}$/.test(v) && Number(v) <= 2147483647;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -104,6 +105,14 @@ async function expireStalePendingBookings(client, screeningId) {
 
 const PAYMENT_STATUS = { successful: 'paid', pending: 'pending', failed: 'failed', refunded: 'refunded' };
 
+// Admission ticket for the QR code: only for a confirmed booking whose
+// screening is still on. Pending, expired, refunded or cancelled -> null.
+function admissionTicket(b) {
+  if (b.booking_status !== 'confirmed' || b.screening_status === 'cancelled') return null;
+  const code = ticketCodeFor(b.reference);
+  return code ? { code } : null;
+}
+
 // Booking resource (contract section 6, plus Stripe fields). Everything
 // comes from the purchase-time snapshot, except screening.status, which
 // shows the screening's current state.
@@ -176,6 +185,7 @@ screening: {
       // Stripe-hosted payment page, only while the checkout is still open.
       checkoutUrl: b.checkout_open ? b.stripe_checkout_url : null,
       paymentExpiresAt: b.booking_status === 'pending' && b.expires_at ? b.expires_at.toISOString() : null,
+      ticket: admissionTicket(b),
     };
   });
 }
@@ -558,6 +568,41 @@ async function expireSession(client, session) {
   return 'expired';
 }
 
+// ---------- Reconcile a pending checkout with Stripe ----------
+// The webhook is the normal way a payment is confirmed. If it was missed
+// (listener not running, endpoint misconfigured, Stripe delay), reading a
+// still-pending Stripe booking asks Stripe directly and applies the same
+// rules as the webhook: paid -> confirmed (or refunded if its seats are
+// gone), expired -> seats released. A later webhook for the same session is
+// then simply "already handled".
+async function reconcileWithStripe(bookingId) {
+  const { rows } = await pool.query(
+    `SELECT stripe_session_id
+       FROM bookings
+      WHERE booking_id = $1 AND booking_status = 'pending'
+        AND payment_method = 'stripe' AND stripe_session_id IS NOT NULL`,
+    [bookingId]
+  );
+  if (rows.length === 0) return;
+
+  let session;
+  try {
+    session = await getStripe().checkout.sessions.retrieve(rows[0].stripe_session_id);
+  } catch (err) {
+    // Best effort: show the booking as it is; the webhook can still arrive.
+    console.error(`Could not check Stripe session ${rows[0].stripe_session_id}:`, err.message);
+    return;
+  }
+
+  if (session.payment_status === 'paid') {
+    const result = await inTransaction((client) => confirmPaidSession(client, session));
+    console.log(`Booking ${bookingId} reconciled with Stripe: ${result}.`);
+  } else if (session.status === 'expired') {
+    const result = await inTransaction((client) => expireSession(client, session));
+    console.log(`Booking ${bookingId} reconciled with Stripe: ${result}.`);
+  }
+}
+
 // ---------- GET /bookings/:reference ----------
 // Only the account that bought it can read it. A reference alone grants no
 // access: unknown and foreign references are both 404.
@@ -582,6 +627,7 @@ async function getBooking(owner, reference) {
     throw notFound('Booking not found');
   }
 
+  await reconcileWithStripe(rows[0].booking_id);
   const [resource] = await loadBookingResources(pool, [rows[0].booking_id]);
   return resource;
 }
@@ -765,6 +811,7 @@ async function getOwnerBooking(reference) {
     throw notFound('Booking not found');
   }
 
+  await reconcileWithStripe(result.rows[0].booking_id);
   const [booking] = await loadBookingResources(
     pool,
     [result.rows[0].booking_id]

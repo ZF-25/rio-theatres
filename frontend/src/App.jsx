@@ -31,6 +31,7 @@ import RequestState from "./components/RequestState.jsx";
 import AdminCashiers from "./components/AdminCashiers.jsx";
 import AdminOverview from "./components/AdminOverview.jsx";
 import AdminScreenings from "./components/AdminScreenings.jsx";
+import AdminMovies from "./components/AdminMovies.jsx";
 import AdminBookings from "./components/AdminBookings.jsx";
 import AdminSeats from "./components/AdminSeats.jsx";
 import CashierDashboard from "./pages/CashierDashboard.jsx";
@@ -49,6 +50,7 @@ const homeSections = new Set([
 const ownerTabs = {
   overview: "Overview",
   screenings: "Screenings",
+  movies: "Movies",
   bookings: "Bookings",
   seats: "Seats",
   cashiers: "Cashiers",
@@ -99,6 +101,8 @@ function StaffWorkspace({ role, session, onLogout, tab = "overview", onTabChange
             <AdminOverview onTabChange={onTabChange} />
           ) : tab === "screenings" ? (
             <AdminScreenings />
+          ) : tab === "movies" ? (
+            <AdminMovies />
           ) : tab === "bookings" ? (
             <AdminBookings />
           ) : tab === "seats" ? (

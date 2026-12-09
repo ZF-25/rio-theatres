@@ -10,6 +10,7 @@
  */
 
 import auditorium from "../assets/auditorium-homepage.png";
+import { cinemaContacts } from "../data/cinemaContacts.js";
 
 import MovieCarousel from "../components/MovieCarousel.jsx";
 import RequestState from "../components/RequestState.jsx";
@@ -54,6 +55,17 @@ function Home({
   page,
   onPageChange,
 }) {
+  const cinemasWithContacts = cinemas.map((cinema) => {
+    const contact = cinemaContacts.find(({ city }) => city === cinema.city);
+    return {
+      ...cinema,
+      address: cinema.address || contact?.address,
+      phone: cinema.phone || contact?.phone,
+      email: cinema.email || contact?.email,
+      hours: cinema.hours?.length ? cinema.hours : contact?.hours ?? [],
+    };
+  });
+
   /*
    * MOVIE RESULT INFORMATION
    *
@@ -418,7 +430,7 @@ function Home({
           </div>
 
           <div className="cinema-grid">
-            {cinemas.map((cinema) => (
+            {cinemasWithContacts.map((cinema) => (
               <article className="cinema-card" key={cinema.id}>
                 <h3>{cinema.name}</h3>
 
@@ -505,7 +517,7 @@ function Home({
           </p>
 
           <div className="contact-list">
-            {cinemas.map((cinema) => (
+            {cinemasWithContacts.map((cinema) => (
               <div className="contact-item" key={cinema.id}>
                 <h3>{cinema.city}</h3>
 
@@ -516,7 +528,9 @@ function Home({
                  * The link is only displayed if an email exists.
                  */}
                 {cinema.email && (
-                  <a href={`mailto:${cinema.email}`}>{cinema.email}</a>
+                  cinema.email.endsWith(".example")
+                    ? <p>{cinema.email}</p>
+                    : <a href={`mailto:${cinema.email}`}>{cinema.email}</a>
                 )}
 
                 {/*

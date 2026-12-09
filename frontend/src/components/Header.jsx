@@ -27,6 +27,7 @@ const customerNavigation = [
 const adminNavigation = [
   ["overview", "Overview"],
   ["screenings", "Screenings"],
+  ["movies", "Movies"],
   ["bookings", "Bookings"],
   ["seats", "Seats"],
   ["cashiers", "Cashiers"],
