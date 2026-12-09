@@ -1,5 +1,6 @@
 
 const crypto = require('crypto');
+const path = require('node:path');
 const express = require('express');
 const cors = require('cors');
 const pool = require('./src/config/db');
@@ -103,6 +104,28 @@ app.use(
   '/api/v1/cashier',
   require('./src/routes/cashier')
 );
+
+// Serve the React build on the same origin as the API.
+if (process.env.NODE_ENV === 'production' || process.env.SERVE_FRONTEND === 'true') {
+  const dist = path.resolve(__dirname, '../frontend/dist');
+  const serveStatic = express.static(dist, { index: false });
+
+  app.use((req, res, next) => {
+    if (/^\/api(?:\/|$)/i.test(req.path)) return next();
+    return serveStatic(req, res, next);
+  });
+
+  // Let React Router handle page refreshes while preserving API and asset 404s.
+  app.get('/{*splat}', (req, res, next) => {
+    if (/^\/(api|assets)(?:\/|$)/i.test(req.path) || path.extname(req.path) ||
+        !req.accepts('html')) {
+      return next();
+    }
+
+    res.set('Cache-Control', 'no-cache');
+    res.sendFile(path.join(dist, 'index.html'));
+  });
+}
 
 // Handle unknown routes.
 app.use((req, res) => {
