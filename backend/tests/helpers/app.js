@@ -48,9 +48,11 @@ function browser(base) {
     if (json?.data?.csrfToken) b.csrf = json.data.csrfToken;
     return { status: res.status, body: json };
   };
-  b.get = (path) => b.request('GET', path);
-  b.post = (path, body, opts) => b.request('POST', path, body, opts);
-  b.del = (path, opts) => b.request('DELETE', path, undefined, opts);
+b.get = (path) => b.request('GET', path);
+b.post = (path, body, opts) => b.request('POST', path, body, opts);
+b.put = (path, body, opts) => b.request('PUT', path, body, opts);
+b.patch = (path, body, opts) => b.request('PATCH', path, body, opts);
+b.del = (path, opts) => b.request('DELETE', path, undefined, opts);
 
   // Start a guest session (what the frontend does on first load).
   b.start = async () => {

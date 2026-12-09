@@ -16,20 +16,56 @@ if (!url) {
   process.exit(1);
 }
 
-let dbName = '';
+function parseDatabaseIdentity(connectionString) {
+  const parsed = new URL(connectionString);
+
+  if (!['postgres:', 'postgresql:'].includes(parsed.protocol)) {
+    throw new Error('Only PostgreSQL connection URLs are allowed.');
+  }
+
+  const host = parsed.hostname.toLowerCase().replace('-pooler', '');
+  const database = decodeURIComponent(parsed.pathname.replace(/^\//, ''));
+
+  if (!host || !database) {
+    throw new Error('Database host or name is missing.');
+  }
+
+  return { host, database };
+}
+
+let testDatabase;
+
 try {
-  dbName = decodeURIComponent(new URL(url).pathname.replace(/^\//, ''));
-} catch {
-  console.error('\nTEST_DATABASE_URL is not a valid postgresql:// URL.\n');
+  testDatabase = parseDatabaseIdentity(url);
+} catch (err) {
+  console.error(`\nInvalid TEST_DATABASE_URL: ${err.message}\n`);
   process.exit(1);
 }
+
+const dbName = testDatabase.database;
+
 if (!/test/i.test(dbName)) {
-  console.error(`\nRefusing to run: the test database "${dbName}" does not contain "test" in its name.`);
-  console.error('Tests delete data. Point TEST_DATABASE_URL at a separate test database.\n');
+  console.error(`\nRefusing to run: "${dbName}" does not contain "test".`);
   process.exit(1);
 }
-if (process.env.DATABASE_URL && process.env.DATABASE_URL.trim() === url.trim()) {
-  console.error('\nRefusing to run: TEST_DATABASE_URL is the same as DATABASE_URL.\n');
+
+if (!process.env.DATABASE_URL) {
+  console.error('\nRefusing to run: DATABASE_URL is not set. Cannot verify test database safety.\n');
+  process.exit(1);
+}
+
+try {
+  const mainDatabase = parseDatabaseIdentity(process.env.DATABASE_URL);
+
+  if (
+    testDatabase.host === mainDatabase.host &&
+    testDatabase.database === mainDatabase.database
+  ) {
+    console.error('\nRefusing to run: TEST_DATABASE_URL points to the main database.\n');
+    process.exit(1);
+  }
+} catch (err) {
+  console.error(`\nCould not verify DATABASE_URL: ${err.message}\n`);
   process.exit(1);
 }
 
