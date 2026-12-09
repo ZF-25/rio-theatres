@@ -7,10 +7,27 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Dependencies
 node_modules
+
+# Production builds
 dist
 dist-ssr
+
+# Environment variables
+.env
+.env.*
+!.env.example
 *.local
+
+# Cypress generated files
+cypress/downloads/
+cypress/screenshots/
+cypress/videos/
+cypress.env.json
+
+# Test coverage
+coverage/
 
 # Editor directories and files
 .vscode/*
