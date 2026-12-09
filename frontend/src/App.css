@@ -843,6 +843,7 @@
 
   .nav-link-button {
     text-align: left;
+    padding-inline: 0;
   }
 
   .main-navigation .auth-button {
