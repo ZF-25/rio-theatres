@@ -1,0 +1,12 @@
+{
+  "name": "rio-e2e",
+  "private": true,
+  "description": "Cypress end-to-end tests for Rio Theaters (frontend + backend in a real browser)",
+  "scripts": {
+    "cy:open": "cypress open --e2e --browser chrome",
+    "cy:run": "cypress run --e2e"
+  },
+  "devDependencies": {
+    "cypress": "16.5.1"
+  }
+}
